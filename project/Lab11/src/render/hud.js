@@ -22,6 +22,22 @@ export function drawHUD(ctx, world, e0, p0, fps, tPhysics, tRender, mouseWorldPo
     driftEl.textContent = `${energyDriftPercent.toFixed(3)} %`;
     driftEl.style.color = Math.abs(energyDriftPercent) > 1.0 ? "#ef4444" : "#d2ff1e";
   }
+  
+  const bodiesEl = document.getElementById("hudBodies");
+  const contactsEl = document.getElementById("hudContacts");
+  const maxSpeedEl = document.getElementById("hudMaxSpeed");
+
+  if (bodiesEl) bodiesEl.textContent = `${world.bodies.length}`;
+  if (contactsEl) contactsEl.textContent = `${world.stepContacts ?? 0}`;
+  if (maxSpeedEl) {
+    let maxV = 0;
+    for (const b of world.bodies) {
+      const s = b.vel.len();
+      if (s > maxV) maxV = s;
+    }
+    maxSpeedEl.textContent = `${maxV.toFixed(2)} m/s`;
+  }
+
 
   if (golfState) {
     const strokesEl = document.getElementById("hudStrokes");

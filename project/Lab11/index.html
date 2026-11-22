@@ -37,6 +37,8 @@
       <button id="pauseBtn">Pause</button>
       <button id="stepBtn">Step</button>
       <button id="resetBtn">Reset Hole</button>
+      <button id="debugBtn" type="button">Debug HUD (D)</button>
+
     </div>
   </div>
     <div id="telemetryBar" style="width: 100%; border-top: 1px solid #64748b; padding-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-family: monospace; font-size: 13px; color: #d2ff1e;">
@@ -48,6 +50,11 @@
       <span>Strokes: <strong id="hudStrokes">0</strong></span>
       <span>Speed: <strong id="hudSpeed">0.00 m/s</strong></span>
       <span>Status: <strong id="hudStatus">AIMING</strong></span>
+     <span id="debugPanel" class="debug-only" style="display: none; border-left: 1px solid #64748b; padding-left: 12px; margin-left: 8px;">
+       Bodies: <strong id="hudBodies">0</strong> |
+       Contacts/step: <strong id="hudContacts">0</strong> |
+       Max |v|: <strong id="hudMaxSpeed">0.00 m/s</strong>
+     </span>
     </div>
 
 

@@ -48,6 +48,16 @@ export function setupKeyboardControls(state, initSceneCallback) {
         console.log(`Simulation Speed: ${state.speed}x`);
         break;
 
+     
+      case "d":
+      case "D": // Toggle Debug HUD
+        state.debugMode = !state.debugMode;
+        if (state.onDebugToggle) {
+          state.onDebugToggle(state.debugMode);
+        }
+        break;
+
+
       default:
         break;
     }

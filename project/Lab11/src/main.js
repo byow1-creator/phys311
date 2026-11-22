@@ -349,6 +349,30 @@ if (stepBtn) {
 
 setupKeyboardControls(simState, initScene);
 
+const debugBtn = document.getElementById("debugBtn");
+const urlParams = new URLSearchParams(window.location.search);
+
+function setDebugHUD(isOpen) {
+  simState.debugMode = isOpen;
+  document.querySelectorAll(".debug-only").forEach((el) => {
+    el.style.display = isOpen ? "inline" : "none";
+  });
+  if (debugBtn) {
+    debugBtn.textContent = isOpen ? "Hide Debug (D)" : "Debug HUD (D)";
+  }
+}
+
+simState.onDebugToggle = setDebugHUD;
+setDebugHUD(urlParams.get("debug") === "1");
+
+if (debugBtn) {
+  debugBtn.addEventListener("click", () => {
+    setDebugHUD(!simState.debugMode);
+  });
+}
+
+
+
 if (centralMassSlider) {
   centralMassSlider.addEventListener("input", () => {
     const m = parseFloat(centralMassSlider.value);
