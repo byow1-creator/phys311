@@ -78,7 +78,7 @@ function initScene() {
 
   world = new World({
     integrator: VelocityVerlet,
-    restitution: 0.8,
+    restitution: simState.conservativeMode ? 1.0 : 0.8,
     bounds: null // Open space for orbits
   });
 
@@ -205,7 +205,7 @@ function loop(timestamp) {
 
 
   // Check Orbital Golf Win / Crash Conditions
-  if (golfState.status === "IN_FLIGHT" && golfState.activeProbe) {
+  if (!simState.conservativeMode && golfState.status === "IN_FLIGHT" && golfState.activeProbe) {
     const probe = golfState.activeProbe;
     const distToGoal = probe.pos.sub(golfState.goalPos).len();
     const probeSpeed = probe.vel.len();
@@ -370,6 +370,31 @@ if (debugBtn) {
     setDebugHUD(!simState.debugMode);
   });
 }
+
+
+const conservativeCheckbox = document.getElementById("conservativeMode");
+
+function setConservativeMode(enabled) {
+  simState.conservativeMode = enabled;
+  if (conservativeCheckbox) conservativeCheckbox.checked = enabled;
+  if (world) {
+    world.restitution = enabled ? 1.0 : 0.8;
+    for (const f of world.forces) {
+      if ("c" in f) f.c = 0; // Zero out any drag/damping coefficient
+    }
+    e0 = world.totalEnergy(); // Re-baseline E0 so drift measures cleanly
+  }
+}
+
+simState.onConservativeToggle = setConservativeMode;
+setConservativeMode(urlParams.get("test") === "conservative");
+
+if (conservativeCheckbox) {
+  conservativeCheckbox.addEventListener("change", () => {
+    setConservativeMode(conservativeCheckbox.checked);
+  });
+}
+
 
 
 
@@ -547,3 +572,116 @@ function drawTrajectoryPreview(ctx, world, camera, startPos, launchVel, totalSte
 // --- IGNITION ---
 initScene();
 requestAnimationFrame(loop);
+
+
+window.runValidationTests = function () {
+  const G = 4.0;
+  const eps = 0.1;
+  const eps2 = eps * eps;
+  const r0 = 5.5;
+  const M1 = 55;
+  const M2 = 3.0;
+  const vc = Math.sqrt((G * M1) / r0);
+
+  // --- TEST 1: Conservation of Orbital Energy and Radius (t = 20.0 s, 2400 steps) ---
+  const w1 = new World({ integrator: VelocityVerlet, restitution: 1.0, bounds: null });
+  w1.addForce(new NewtonGravity(G, eps));
+  const star1 = w1.add(new Body({ pos: new Vec2(0, 0), vel: new Vec2(0, 0), mass: M1, radius: 1.1, fixed: true }));
+  const planet1 = w1.add(new Body({ pos: new Vec2(0, r0), vel: new Vec2(-vc, 0), mass: M2, radius: 0.55 }));
+
+  const E_init = w1.totalEnergy();
+  let maxEnergyDriftPct = 0;
+  let maxRadiusDriftPct = 0;
+
+  for (let i = 0; i < 2400; i++) {
+    w1.step(1 / 120);
+    const dE = Math.abs((w1.totalEnergy() - E_init) / E_init) * 100;
+    const dr = (Math.abs(planet1.pos.sub(star1.pos).len() - r0) / r0) * 100;
+    if (dE > maxEnergyDriftPct) maxEnergyDriftPct = dE;
+    if (dr > maxRadiusDriftPct) maxRadiusDriftPct = dr;
+  }
+
+  // --- TEST 2: Ghost Trajectory vs. Live Probe Agreement (300 steps = 2.5 s) ---
+  const w2 = new World({ integrator: VelocityVerlet, restitution: 1.0, bounds: null });
+  w2.addForce(new NewtonGravity(G, eps));
+  w2.add(new Body({ pos: new Vec2(0, 0), vel: new Vec2(0, 0), mass: M1, radius: 1.1, fixed: true }));
+  w2.add(new Body({ pos: new Vec2(0, r0), vel: new Vec2(-vc, 0), mass: M2, radius: 0.55 }));
+  const liveProbe = w2.add(new Body({ pos: new Vec2(-11, -4), vel: new Vec2(6.8, 5.2), mass: 0.05, radius: 0.22 }));
+
+  const t0 = performance.now();
+  const simBodies = w2.bodies.map((b) => ({
+    pos: b.pos.clone(),
+    vel: b.vel.clone(),
+    acc: new Vec2(0, 0),
+    mass: b.mass,
+    fixed: b.fixed
+  }));
+  const ghostProbe = simBodies[2];
+
+  const computeAcc = (arr) => {
+    for (const b of arr) b.acc.set(0, 0);
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = i + 1; j < arr.length; j++) {
+        const dx = arr[j].pos.x - arr[i].pos.x;
+        const dy = arr[j].pos.y - arr[i].pos.y;
+        const r2 = dx * dx + dy * dy + eps2;
+        const fOverR = (G * arr[i].mass * arr[j].mass) / (r2 * Math.sqrt(r2));
+        if (!arr[i].fixed) {
+          arr[i].acc.x += (dx * fOverR) / arr[i].mass;
+          arr[i].acc.y += (dy * fOverR) / arr[i].mass;
+        }
+        if (!arr[j].fixed) {
+          arr[j].acc.x -= (dx * fOverR) / arr[j].mass;
+          arr[j].acc.y -= (dy * fOverR) / arr[j].mass;
+        }
+      }
+    }
+  };
+
+  computeAcc(simBodies);
+  for (let s = 0; s < 300; s++) {
+    for (const b of simBodies) {
+      if (b.fixed) continue;
+      b.vel.x += 0.5 * b.acc.x * (1 / 120);
+      b.vel.y += 0.5 * b.acc.y * (1 / 120);
+      b.pos.x += b.vel.x * (1 / 120);
+      b.pos.y += b.vel.y * (1 / 120);
+    }
+    computeAcc(simBodies);
+    for (const b of simBodies) {
+      if (b.fixed) continue;
+      b.vel.x += 0.5 * b.acc.x * (1 / 120);
+      b.vel.y += 0.5 * b.acc.y * (1 / 120);
+    }
+  }
+  const ghostComputeMs = performance.now() - t0;
+
+  for (let s = 0; s < 300; s++) {
+    w2.step(1 / 120);
+  }
+  const ghostPosError = liveProbe.pos.sub(ghostProbe.pos).len();
+
+  // --- TEST 3 (BONUS): Timestep Halving Convergence (DT = 1/120 vs DT = 1/240 over 2.5 s) ---
+  const simulateFlightSpeed = (dt, steps) => {
+    const w = new World({ integrator: VelocityVerlet, restitution: 1.0, bounds: null });
+    w.addForce(new NewtonGravity(G, eps));
+    w.add(new Body({ pos: new Vec2(0, 0), vel: new Vec2(0, 0), mass: M1, radius: 1.1, fixed: true }));
+    w.add(new Body({ pos: new Vec2(0, r0), vel: new Vec2(-vc, 0), mass: M2, radius: 0.55 }));
+    const p = w.add(new Body({ pos: new Vec2(-11, -4), vel: new Vec2(6.8, 5.2), mass: 0.05, radius: 0.22 }));
+    for (let i = 0; i < steps; i++) w.step(dt);
+    return p.vel.len();
+  };
+
+  const speed120 = simulateFlightSpeed(1 / 120, 300);
+  const speed240 = simulateFlightSpeed(1 / 240, 600);
+  const dtDiffPct = (Math.abs(speed240 - speed120) / speed240) * 100;
+
+  console.table({
+    "1a. Orbital Energy Drift (20 s)": { Expected: "< 0.05%", Measured: `${maxEnergyDriftPct.toExponential(3)}%`, Pass: maxEnergyDriftPct < 0.05 },
+    "1b. Orbital Radius Drift (20 s)": { Expected: "< 0.5%", Measured: `${maxRadiusDriftPct.toExponential(3)}%`, Pass: maxRadiusDriftPct < 0.5 },
+    "2a. Ghost vs Live Error (2.5 s)": { Expected: "< 1e-10 m", Measured: `${ghostPosError.toExponential(3)} m`, Pass: ghostPosError < 1e-10 },
+    "2b. Ghost Compute Time": { Expected: "< 1.0 ms", Measured: `${ghostComputeMs.toFixed(3)} ms`, Pass: ghostComputeMs < 1.0 },
+    "3. (Bonus) DT Halving Speed Diff": { Expected: "< 0.5%", Measured: `${dtDiffPct.toExponential(3)}%`, Pass: dtDiffPct < 0.5 }
+  });
+};
+

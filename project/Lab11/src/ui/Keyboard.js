@@ -56,6 +56,15 @@ export function setupKeyboardControls(state, initSceneCallback) {
           state.onDebugToggle(state.debugMode);
         }
         break;
+      
+      case "c":
+      case "C": // Toggle Conservative Test Mode
+        state.conservativeMode = !state.conservativeMode;
+        if (state.onConservativeToggle) {
+          state.onConservativeToggle(state.conservativeMode);
+        }
+        break;
+
 
 
       default:
