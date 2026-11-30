@@ -514,6 +514,7 @@ if (benchmarkBtn) {
 // === ORBITAL GOLF SLINGSHOT CONTROLS ===
 canvas.addEventListener("pointerdown", (event) => {
   if (!world) return;
+  canvas.setPointerCapture(event.pointerId);
   const clickPos = eventToWorld(event, canvas, camera);
   mouseWorldPos = clickPos.clone();
 

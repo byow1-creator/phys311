@@ -292,18 +292,39 @@ kbd {
   padding: 2px 6px;
   margin-right: 4px;
 }
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+#canvasContainer,
 canvas {
   width: 100%;
+  max-width: 100%;
   height: auto;
   touch-action: none;
 }
 
 @media (max-width: 900px) {
+  body {
+    padding: 10px;
+  }
+
+  #explainer,
+  #dashboard,
+  #playArea {
+    width: 100%;
+    max-width: 100%;
+  }
+
   #playArea {
     flex-direction: column;
+    flex-wrap: wrap;
   }
 
   #controlsSidebar {
     width: 100%;
+    flex-shrink: 1;
   }
 }
+
