@@ -292,3 +292,18 @@ kbd {
   padding: 2px 6px;
   margin-right: 4px;
 }
+canvas {
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+@media (max-width: 900px) {
+  #playArea {
+    flex-direction: column;
+  }
+
+  #controlsSidebar {
+    width: 100%;
+  }
+}
