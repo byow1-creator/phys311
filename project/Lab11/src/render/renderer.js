@@ -134,5 +134,34 @@ export class Renderer {
         this.ctx.restore();
       });
     }
+
+      // --- STEP D: DRAW STATIC SCALE BAR AT BOTTOM-RIGHT (1 AU = SMALLEST ORBIT) ---
+    const level = golfState?.level ?? 1;
+    const minOrbitR = level === 1 ? 5.5 : level === 2 ? 4.5 : 4.0;
+    const barPx = minOrbitR * this.camera.scale;
+    const xEnd = this.canvas.width - 24;
+    const xStart = xEnd - barPx;
+    const y0 = this.canvas.height - 22;
+
+    this.ctx.save();
+    this.ctx.strokeStyle = "#94a3b8";
+    this.ctx.fillStyle = "#e2e8f0";
+    this.ctx.lineWidth = 2;
+    this.ctx.font = "bold 11px sans-serif";
+    this.ctx.textAlign = "center";
+
+    // Horizontal bar + left/right end ticks
+    this.ctx.beginPath();
+    this.ctx.moveTo(xStart, y0 - 5);
+    this.ctx.lineTo(xStart, y0 + 5);
+    this.ctx.moveTo(xStart, y0);
+    this.ctx.lineTo(xEnd, y0);
+    this.ctx.moveTo(xEnd, y0 - 5);
+    this.ctx.lineTo(xEnd, y0 + 5);
+    this.ctx.stroke();
+
+    this.ctx.fillText(`1 AU (${minOrbitR.toFixed(1)} m)`, (xStart + xEnd) / 2, y0 - 8);
+    this.ctx.restore();
+
   }
 }
