@@ -3,69 +3,124 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Orbital Golf — Gravitational Slingshot Simulation</title>
+  <title>Astronomical Golf — Gravitational Slingshot Simulation</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <header id="explainer">
+    <h1>Astronomical Golf <span class="badge">N-Body Orbital Mechanics</span></h1>
+    <p class="subtitle">
+      Use planetary gravity assists to curve your probe from the <strong>TEE</strong> into the green <strong>GOAL</strong> zone at a safe capture speed (<strong>|v| &le; 6.0 m/s</strong>).
+    </p>
+    <div class="explainer-grid">
+      <div><strong>1. Aim &amp; Launch:</strong> Click and drag anywhere on space to pull back your slingshot. The dashed curve previews the exact multi-body trajectory.</div>
+      <div><strong>2. Gravity Slingshot:</strong> Orbiting planets deflect your path and exchange kinetic energy—use them to brake below 6.0 m/s before reaching the goal.</div>
+      <div><strong>3. Live Physics HUD:</strong> Integrated via 2nd-order <em>Velocity Verlet</em> (&Delta;t = 1/120 s). Monitor <code>dE/E0</code> to verify mechanical energy conservation.</div>
+    </div>
+  </header>
+
   <div id="dashboard">
     <div class="control-group">
-      <label>Integrator</label>
-     <div style="color: #d2ff1e; font-size: 14px; font-weight: 600; padding: 8px 0;">
-        Velocity Verlet (Symplectic)
-      </div>
+      <label for="levelSelect">Course / Scene</label>
+      <select id="levelSelect">
+        <option value="1">Level 1: Single Planet</option>
+        <option value="2">Level 2: Dual Orbit</option>
+        <option value="3">Level 3: Triple Slingshot</option>
+      </select>
+    </div>
 
     <div class="control-group">
-      <label for="centralMass">Star Mass: <span id="centralMassVal">55</span></label>
+      <label for="centralMass">Star Mass: <span id="centralMassVal">55</span> kg</label>
       <input type="range" id="centralMass" min="20" max="120" step="1" value="55" />
     </div>
 
     <div class="control-group">
-      <label for="previewSteps">Ghost Steps: <span id="previewStepsVal">180</span></label>
-      <input type="range" id="previewSteps" min="60" max="400" step="20" value="180" />
+      <label for="zoomSlider">View Scale: <span id="zoomVal">30</span> px/m</label>
+      <input type="range" id="zoomSlider" min="15" max="45" step="1" value="30" />
     </div>
 
     <div class="control-group">
-      <label>Visuals</label>
-      <div style="display: flex; gap: 10px; font-size: 13px;">
-        <label style="text-transform: none; color: #d2ff1e;"><input type="checkbox" id="toggleColor" checked /> Speed Color</label>
-        <label style="text-transform: none; color: #d2ff1e;"><input type="checkbox" id="toggleVel" checked /> Velocity</label>
-        <label style="text-transform: none; color: #d2ff1e;"><input type="checkbox" id="toggleContacts" checked /> Contacts</label>
+      <label for="previewSteps">Ghost Steps: <span id="previewStepsVal">240</span></label>
+      <input type="range" id="previewSteps" min="60" max="420" step="20" value="240" />
+    </div>
+
+    <div class="control-group">
+      <label for="speedSelect">Sim Speed</label>
+      <select id="speedSelect">
+        <option value="0.5">0.5&times; (Slow-Mo)</option>
+        <option value="1" selected>1.0&times; (Normal)</option>
+        <option value="2">2.0&times; (Fast)</option>
+        <option value="4">4.0&times; (Turbo)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="maxStrokesSelect">Attempt Limit</label>
+      <select id="maxStrokesSelect">
+        <option value="3" selected>3 Attempts</option>
+        <option value="5">5 Attempts</option>
+        <option value="99">Unlimited (Practice)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label>Overlays</label>
+      <div class="checkbox-row">
+        <label><input type="checkbox" id="toggleColor" checked /> Speed Color</label>
+        <label><input type="checkbox" id="toggleVel" checked /> Velocity</label>
+        <label><input type="checkbox" id="toggleContacts" checked /> Contacts</label>
       </div>
     </div>
 
-    <div class="control-group" style="flex-direction: row; align-items: flex-end; gap: 8px;">
-      <button id="pauseBtn">Pause</button>
-      <button id="stepBtn">Step</button>
-      <button id="resetBtn">Reset Hole</button>
+    <div class="control-group button-row">
+      <button id="pauseBtn" type="button">Pause</button>
+      <button id="stepBtn" type="button">Step</button>
+      <button id="resetBtn" type="button">Reset Hole</button>
       <button id="debugBtn" type="button">Debug HUD (D)</button>
-      <label for="conservativeMode" style="display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin-left: 8px; cursor: pointer;">
-        <input type="checkbox" id="conservativeMode"> Conservative Mode (C)
+      <label for="conservativeMode" class="inline-check">
+        <input type="checkbox" id="conservativeMode" /> Conservative (C)
       </label>
-
     </div>
-  </div>
-    <div id="telemetryBar" style="width: 100%; border-top: 1px solid #64748b; padding-top: 10px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-family: monospace; font-size: 13px; color: #d2ff1e;">
+
+    <div id="telemetryBar">
       <span>t: <strong id="hudTime">0.00 s</strong></span>
       <span>E: <strong id="hudEnergy">0.0000 J</strong></span>
       <span>dE/E0: <strong id="hudDrift">0.000 %</strong></span>
       <span>|p|: <strong id="hudMom">0.0000</strong></span>
       <span>FPS: <strong id="hudFps">60</strong></span>
-      <span>Strokes: <strong id="hudStrokes">0</strong></span>
+      <span>Attempts: <strong id="hudStrokes">0 / 3</strong></span>
       <span>Speed: <strong id="hudSpeed">0.00 m/s</strong></span>
       <span>Status: <strong id="hudStatus">AIMING</strong></span>
-     <span id="debugPanel" class="debug-only" style="display: none; border-left: 1px solid #64748b; padding-left: 12px; margin-left: 8px;">
-       Bodies: <strong id="hudBodies">0</strong> |
-       Contacts/step: <strong id="hudContacts">0</strong> |
-       Max |v|: <strong id="hudMaxSpeed">0.00 m/s</strong>
-     </span>
+      <span id="debugPanel" class="debug-only" style="display: none;">
+        Bodies: <strong id="hudBodies">0</strong> |
+        Contacts: <strong id="hudContacts">0</strong> |
+        Max |v|: <strong id="hudMaxSpeed">0.00 m/s</strong>
+      </span>
+    </div>
+  </div>
+
+  <div id="playArea">
+    <div id="canvasContainer">
+      <canvas id="physicsCanvas" width="960" height="540"></canvas>
     </div>
 
-
-
-  <div id="canvasContainer">
-    <canvas id="physicsCanvas" width="960" height="540"></canvas>
+    <aside id="controlsSidebar">
+      <h2>Controls</h2>
+      <ul class="controls-list">
+        <li><strong>Click &amp; Drag:</strong> Aim slingshot</li>
+        <li><strong>Release Click:</strong> Launch probe</li>
+        <li><strong>Click (After Miss):</strong> Next attempt</li>
+        <li><kbd>Space</kbd> Pause / Resume</li>
+        <li><kbd>.</kbd> Single physics step (paused)</li>
+        <li><kbd>R</kbd> Reset current hole</li>
+        <li><kbd>+</kbd> / <kbd>-</kbd> Sim speed up / down</li>
+        <li><kbd>D</kbd> Toggle Debug HUD</li>
+        <li><kbd>C</kbd> Conservative mode (e = 1)</li>
+      </ul>
+    </aside>
   </div>
 
   <script type="module" src="src/main.js"></script>
+
 </body>
 </html>

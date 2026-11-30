@@ -1,3 +1,4 @@
+# Progress 
 ## MUST Tier Status
 
 | Item | Status | explanation |
@@ -49,3 +50,6 @@ why: There is an intrinsic error that comes with pausing the simulation at time 
 **1** The ghost path would not change to show where the probe would be deflected by the changing position of the planet. The cause was due to the fact that in my function drawTrajectoryPreview() I didn’t consistently account for the real position of the planet rather treating the planet as a projectile on a straight path. This cause extrema disagreement of the path from the ghost path. The fix included using velocity Verlet for the planets path and had to make a clone ghost simulation to know the path of the planet. 
 
 **2** Some times the satellite bounces off of the planet. This lead me to look for a reason why that was happing . This lead me to seeing that resolveCollisions(world) had two almost identical loops inside it that overlapped in what they accomplished. To fix it I just put all of the functions into one loop preventing errors on collision.
+
+## Plan for next week
+For next week I plan on tackling the fallowing items in the order listed, the ability to speed up the simulation, set a number of allowed attempts, a changeable scale for the viewing window.

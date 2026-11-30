@@ -33,7 +33,7 @@ export class Renderer {
       this.ctx.stroke();
 
       // Goal Flag / Label
-      this.ctx.fillStyle = "#065f46";
+      this.ctx.fillStyle = "#e0f900";
       this.ctx.font = "bold 11px sans-serif";
       this.ctx.textAlign = "center";
       this.ctx.fillText(`GOAL (speed ≤ ${golfState.maxCaptureSpeed})`, goalScreen.x, goalScreen.y - goalScreenRadius - 6);
@@ -42,13 +42,13 @@ export class Renderer {
       // 2. Tee Marker
       const teeScreen = this.camera.toScreen(golfState.teePos);
       this.ctx.save();
-      this.ctx.strokeStyle = "#475569";
+      this.ctx.strokeStyle = "#ff0000";
       this.ctx.lineWidth = 2;
       this.ctx.beginPath();
       this.ctx.arc(teeScreen.x, teeScreen.y, 7, 0, 2 * Math.PI);
       this.ctx.stroke();
 
-      this.ctx.fillStyle = "#334155";
+      this.ctx.fillStyle = "#ff0000";
       this.ctx.font = "bold 11px sans-serif";
       this.ctx.textAlign = "center";
       this.ctx.fillText("TEE", teeScreen.x, teeScreen.y + 18);

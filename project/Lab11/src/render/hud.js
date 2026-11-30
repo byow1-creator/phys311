@@ -20,9 +20,9 @@ export function drawHUD(ctx, world, e0, p0, fps, tPhysics, tRender, mouseWorldPo
 
   if (driftEl) {
     driftEl.textContent = `${energyDriftPercent.toFixed(3)} %`;
-    driftEl.style.color = Math.abs(energyDriftPercent) > 1.0 ? "#ef4444" : "#d2ff1e";
+    driftEl.style.color = Math.abs(energyDriftPercent) > 1.0 ? "#ef4444" : "#38bdf8";
   }
-  
+
   const bodiesEl = document.getElementById("hudBodies");
   const contactsEl = document.getElementById("hudContacts");
   const maxSpeedEl = document.getElementById("hudMaxSpeed");
@@ -38,21 +38,21 @@ export function drawHUD(ctx, world, e0, p0, fps, tPhysics, tRender, mouseWorldPo
     maxSpeedEl.textContent = `${maxV.toFixed(2)} m/s`;
   }
 
-
   if (golfState) {
     const strokesEl = document.getElementById("hudStrokes");
     const speedEl = document.getElementById("hudSpeed");
     const statusEl = document.getElementById("hudStatus");
 
     const probeSpeed = golfState.activeProbe ? golfState.activeProbe.vel.len().toFixed(2) : "0.00";
+    const maxStr = golfState.maxStrokes >= 99 ? "∞" : golfState.maxStrokes;
 
-    if (strokesEl) strokesEl.textContent = `${golfState.strokes}`;
+    if (strokesEl) strokesEl.textContent = `${golfState.strokes} / ${maxStr}`;
     if (speedEl) speedEl.textContent = `${probeSpeed} m/s`;
     if (statusEl) {
       statusEl.textContent = golfState.status;
       statusEl.style.color =
         golfState.status === "SCORED" ? "#10b981" :
-        golfState.status === "CRASHED" ? "#ef4444" : "#d2ff1e";
+        (golfState.status === "CRASHED" || golfState.status === "LOST" || golfState.status === "OUT OF ATTEMPTS") ? "#ef4444" : "#38bdf8";
     }
   }
 }

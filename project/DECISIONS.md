@@ -19,3 +19,5 @@ Planned: Pause the simulation and read the HUD at fixed timestamps to check the 
 Did: Added an automatic function at the end of the main file that checked the three proposed testes that had a pass/ fail table in the f12 window. 
 why: There is an intrinsic error that comes with pausing the simulation at time intervals that the computer can get rid of. It also allows for a very clear demonstration of if the test was a success or a fail.
 
+
+

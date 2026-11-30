@@ -21,17 +21,27 @@ const centralMassSlider = document.getElementById("centralMass");
 const centralMassValDisplay = document.getElementById("centralMassVal");
 const previewStepsSlider = document.getElementById("previewSteps");
 const previewStepsValDisplay = document.getElementById("previewStepsVal");
+const levelSelect = document.getElementById("levelSelect");
+const zoomSlider = document.getElementById("zoomSlider");
+const zoomValDisplay = document.getElementById("zoomVal");
+const speedSelect = document.getElementById("speedSelect");
+const maxStrokesSelect = document.getElementById("maxStrokesSelect");
+
+
 
 // Orbital Golf Game State
 const golfState = {
+  level: 1,
   teePos: new Vec2(-11, -4),
   goalPos: new Vec2(11, 4),
   goalRadius: 1.001,
   maxCaptureSpeed: 6.0,
   strokes: 0,
+  maxStrokes: 3,
   status: "AIMING", // "AIMING", "IN_FLIGHT", "CRASHED", "SCORED"
   activeProbe: null
 };
+
 
 
 
@@ -98,24 +108,61 @@ function initScene() {
   });
   world.add(centralBodyInstance);
 
-  // 2. Orbiting Planet Obstacle (v = sqrt(G * M / r) for circular orbit at r = 5.5)
-  const orbitR = 5.5;
-  const vCircular = Math.sqrt((4.0 * initialCentralMass) / orbitR);
-  world.add(new Body({
-    pos: new Vec2(0, orbitR),
-    vel: new Vec2(-vCircular, 0),
-    mass: 3.0,
-    radius: 0.55,
-    fixed: false,
-    color: "#3b82f6",
-    tag: "planet"
-  }));
+  const level = levelSelect ? parseInt(levelSelect.value, 10) : 1;
+  golfState.level = level;
+
+  if (level === 1) {
+    golfState.teePos = new Vec2(-11, -4);
+    golfState.goalPos = new Vec2(11, 4);
+    const r1 = 5.5;
+    const v1 = Math.sqrt((4.0 * initialCentralMass) / r1);
+    world.add(new Body({
+      pos: new Vec2(0, r1),
+      vel: new Vec2(-v1, 0),
+      mass: 3.0,
+      radius: 0.55,
+      fixed: false,
+      color: "#3b82f6",
+      tag: "planet"
+    }));
+  } else if (level === 2) {
+    golfState.teePos = new Vec2(-12.5, -5.0);
+    golfState.goalPos = new Vec2(12.5, 5.0);
+    const r1 = 4.5;
+    const v1 = Math.sqrt((4.0 * initialCentralMass) / r1);
+    world.add(new Body({ pos: new Vec2(0, r1), vel: new Vec2(-v1, 0), mass: 2.5, radius: 0.5, color: "#3b82f6", tag: "planet" }));
+
+    const r2 = 8.2;
+    const v2 = Math.sqrt((4.0 * initialCentralMass) / r2);
+    world.add(new Body({ pos: new Vec2(0, -r2), vel: new Vec2(v2, 0), mass: 3.5, radius: 0.6, color: "#8b5cf6", tag: "planet" }));
+  } else {
+    golfState.teePos = new Vec2(-13.5, -6.0);
+    golfState.goalPos = new Vec2(13.5, 6.0);
+    const orbits = [
+      { r: 4.0, angle: Math.PI / 2, mass: 2.0, radius: 0.45, color: "#3b82f6" },
+      { r: 7.0, angle: -Math.PI / 2, mass: 3.2, radius: 0.55, color: "#8b5cf6" },
+      { r: 10.0, angle: 0, mass: 2.8, radius: 0.52, color: "#06b6d4" }
+    ];
+    for (const orb of orbits) {
+      const vc = Math.sqrt((4.0 * initialCentralMass) / orb.r);
+      world.add(new Body({
+        pos: new Vec2(orb.r * Math.cos(orb.angle), orb.r * Math.sin(orb.angle)),
+        vel: new Vec2(-vc * Math.sin(orb.angle), vc * Math.cos(orb.angle)),
+        mass: orb.mass,
+        radius: orb.radius,
+        color: orb.color,
+        tag: "planet"
+      }));
+    }
+  }
 
   // 3. Reset Golf State
+  golfState.maxStrokes = maxStrokesSelect ? parseInt(maxStrokesSelect.value, 10) : 3;
   golfState.strokes = 0;
   golfState.status = "AIMING";
   golfState.activeProbe = null;
   aimStart = null;
+
 
   // Re-baseline diagnostics and reset time states
   e0 = world.totalEnergy();
@@ -222,7 +269,7 @@ function loop(timestamp) {
       if (b === probe) continue;
       const dist = probe.pos.sub(b.pos).len();
       if (dist <= probe.radius + b.radius + 0.05) {
-        golfState.status = "CRASHED";
+        golfState.status = golfState.strokes >= golfState.maxStrokes ? "OUT OF ATTEMPTS" : "CRASHED";
         probe.vel.set(0, 0);
         probe.fixed = true;
         break;
@@ -230,8 +277,8 @@ function loop(timestamp) {
     }
 
     // 3. Check Out of Bounds (escaped gravity well)
-    if (probe.pos.len() > 35) {
-      golfState.status = "LOST";
+    if (golfState.status === "IN_FLIGHT" && probe.pos.len() > 35) {
+      golfState.status = golfState.strokes >= golfState.maxStrokes ? "OUT OF ATTEMPTS" : "LOST";
     }
   }
 
@@ -327,7 +374,45 @@ if (integratorSelect) {
   });
 }
 
+
+if (levelSelect) {
+  levelSelect.addEventListener("change", () => {
+    const lvl = parseInt(levelSelect.value, 10);
+    if (zoomSlider && zoomValDisplay) {
+      const s = lvl === 1 ? 30 : lvl === 2 ? 25 : 22;
+      zoomSlider.value = s;
+      zoomValDisplay.textContent = s;
+      camera.scale = s;
+    }
+    initScene();
+  });
+}
+
+if (zoomSlider) {
+  zoomSlider.addEventListener("input", () => {
+    const s = parseFloat(zoomSlider.value);
+    if (zoomValDisplay) zoomValDisplay.textContent = s.toFixed(0);
+    camera.scale = s;
+  });
+}
+
+if (speedSelect) {
+  speedSelect.addEventListener("change", () => {
+    simState.speed = parseFloat(speedSelect.value);
+  });
+}
+
+if (maxStrokesSelect) {
+  maxStrokesSelect.addEventListener("change", () => {
+    golfState.maxStrokes = parseInt(maxStrokesSelect.value, 10);
+    if (golfState.strokes >= golfState.maxStrokes && golfState.status !== "SCORED") {
+      golfState.status = "OUT OF ATTEMPTS";
+    }
+  });
+}
+
 if (resetBtn) {
+
   resetBtn.addEventListener("click", () => {
     simState.isProfiling = false;
     initScene();
@@ -432,7 +517,10 @@ canvas.addEventListener("pointerdown", (event) => {
   const clickPos = eventToWorld(event, canvas, camera);
   mouseWorldPos = clickPos.clone();
 
+  if (golfState.status === "SCORED" || golfState.status === "OUT OF ATTEMPTS") return;
+
   // If previous shot crashed, missed, or scored, clicking allows next stroke from Tee
+
   if (golfState.status !== "AIMING" && golfState.status !== "IN_FLIGHT") {
     if (golfState.activeProbe) {
       world.bodies = world.bodies.filter(b => b !== golfState.activeProbe);
@@ -685,3 +773,4 @@ window.runValidationTests = function () {
   });
 };
 
+//import "./convergence.js";
